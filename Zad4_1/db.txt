@@ -1,0 +1,7 @@
+Krzysztof 20
+Janusz 40
+Hubert 98
+Hubert 33
+Hubert 19
+\Adolf 39
+Hubert;Piłsudski;21;07.12.2006
