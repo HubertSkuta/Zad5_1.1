@@ -12,7 +12,7 @@ import java.util.Collection;
 import java.util.Scanner;
 
 class Main {
-    public static void main(String[] args) throws IOException {
+    public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
         Service service = new Service();
         boolean shouldContinue = true;
@@ -26,129 +26,169 @@ class Main {
             System.out.println("5 - Aktualizuj dane studenta po numerze albumu");
             System.out.println("0 - Wyjdź");
 
-            int userChoice = scanner.nextInt();
-            scanner.nextLine();
+            int userChoice = readInt(scanner, "Wybierz opcję:");
 
-            switch (userChoice) {
-                case 1:
-                    case1(scanner, service);
-                    break;
-                case 2:
-                    case2(service);
-                    break;
-                case 3:
-                    case3(scanner, service);
-                    break;
-                case 4:
-                    case4(scanner, service);
-                    break;
-                case 5:
-                    case5(scanner, service);
-                    break;
-                case 0:
-                    System.out.println("Żegnaj!");
-                    shouldContinue = false;
-                    break;
-                default:
-                    System.out.println("Niepoprawna opcja, spróbuj ponownie.\n");
-                    break;
+            try {
+                switch (userChoice) {
+                    case 1:
+                        case1(scanner, service);
+                        System.out.println("Dodano studenta, powrót do menu\n");
+                        break;
+                    case 2:
+                        case2(service);
+                        System.out.println();
+                        break;
+                    case 3:
+                        case3(scanner, service);
+                        System.out.println();
+                        break;
+                    case 4:
+                        case4(scanner, service);
+                        System.out.println();
+                        break;
+                    case 5:
+                        case5(scanner, service);
+                        System.out.println();
+                        break;
+                    case 0:
+                        System.out.println("Żegnaj!");
+                        shouldContinue = false;
+                        break;
+                    default:
+                        System.out.println("Niepoprawna opcja, spróbuj ponownie.\n");
+                        break;
+                }
+            } catch (IOException e) {
+                System.out.println("Błąd operacji na pliku db.txt: " + e.getMessage() + "\n");
+            } catch (IllegalArgumentException e) {
+                System.out.println("Błąd: " + e.getMessage() + "\n");
             }
         }
         scanner.close();
     }
 
     private static void case1(Scanner scanner, Service service) throws IOException {
-        System.out.println("Podaj numer albumu studenta:");
-        String albumNumber = scanner.nextLine();
+        String albumNumber = readAlbumNumber(scanner, service, "Podaj numer albumu studenta:", null);
+        String firstName = readRequiredText(scanner, service, "Podaj imię studenta:", "Imię");
+        String lastName = readRequiredText(scanner, service, "Podaj nazwisko studenta:", "Nazwisko");
+        int age = readAge(scanner, service, "Podaj wiek studenta (16-100):");
+        String birthDate = readBirthDate(scanner, service, "Podaj datę urodzenia studenta (YYYY-MM-DD):");
 
-        System.out.println("Podaj imie studenta:");
-        String firstName = scanner.nextLine();
-
-        System.out.println("Podaj nazwisko studenta:");
-        String lastName = scanner.nextLine();
-
-        System.out.println("Podaj wiek studenta:");
-        int age = scanner.nextInt();
-        scanner.nextLine();
-
-        System.out.println("Podaj date urodzenia studenta:");
-        String birthDate = scanner.nextLine();
-
-        try {
-            service.addStudent(new Student(albumNumber, firstName, lastName, age, birthDate));
-            System.out.println("Dodano studenta, powrót do menu\n");
-        } catch (IllegalArgumentException e) {
-            System.out.println("Błąd: " + e.getMessage() + "\n");
-        }
+        service.addStudent(new Student(albumNumber, firstName, lastName, age, birthDate));
     }
 
     private static void case2(Service service) throws IOException {
         Collection<Student> students = service.getStudents();
         if (students.isEmpty()) {
-            System.out.println("Brak studentów w bazie.\n");
+            System.out.println("Brak studentów w bazie.");
             return;
         }
         for (Student current : students) {
             System.out.println(current.toString());
         }
-        System.out.println();
     }
 
     private static void case3(Scanner scanner, Service service) throws IOException {
-        System.out.println("Podaj numer albumu szukanego studenta:");
-        String albumNumber = scanner.nextLine();
+        String albumNumber = readRequiredText(scanner, service, "Podaj numer albumu szukanego studenta:", "Numer albumu");
         Student found = service.findStudentByAlbumNumber(albumNumber);
         if (found == null) {
-            System.out.println("Nie znaleziono studenta o podanym numerze albumu.\n");
+            System.out.println("Nie znaleziono studenta o podanym numerze albumu.");
         } else {
-            System.out.println(found.toString() + "\n");
+            System.out.println(found.toString());
         }
     }
 
     private static void case4(Scanner scanner, Service service) throws IOException {
-        System.out.println("Podaj numer albumu studenta do usunięcia:");
-        String albumNumber = scanner.nextLine();
+        String albumNumber = readRequiredText(scanner, service, "Podaj numer albumu studenta do usunięcia:", "Numer albumu");
         if (service.deleteStudentByAlbumNumber(albumNumber)) {
-            System.out.println("Usunięto studenta.\n");
+            System.out.println("Usunięto studenta.");
         } else {
-            System.out.println("Nie znaleziono studenta o podanym numerze albumu.\n");
+            System.out.println("Nie znaleziono studenta o podanym numerze albumu.");
         }
     }
 
     private static void case5(Scanner scanner, Service service) throws IOException {
-        System.out.println("Podaj numer albumu studenta do aktualizacji:");
-        String currentAlbumNumber = scanner.nextLine();
+        String currentAlbumNumber = readRequiredText(scanner, service, "Podaj numer albumu studenta do aktualizacji:", "Numer albumu");
         Student existing = service.findStudentByAlbumNumber(currentAlbumNumber);
         if (existing == null) {
-            System.out.println("Nie znaleziono studenta o podanym numerze albumu.\n");
+            System.out.println("Nie znaleziono studenta o podanym numerze albumu.");
             return;
         }
         System.out.println("Aktualne dane: " + existing.toString());
 
-        System.out.println("Podaj nowy numer albumu (lub obecny):");
-        String newAlbumNumber = scanner.nextLine();
+        String newAlbumNumber = readAlbumNumber(scanner, service, "Podaj nowy numer albumu (lub obecny):", currentAlbumNumber);
+        String firstName = readRequiredText(scanner, service, "Podaj nowe imię studenta:", "Imię");
+        String lastName = readRequiredText(scanner, service, "Podaj nowe nazwisko studenta:", "Nazwisko");
+        int age = readAge(scanner, service, "Podaj nowy wiek studenta (16-100):");
+        String birthDate = readBirthDate(scanner, service, "Podaj nową datę urodzenia studenta (YYYY-MM-DD):");
 
-        System.out.println("Podaj nowe imie studenta:");
-        String firstName = scanner.nextLine();
+        if (service.updateStudent(currentAlbumNumber, new Student(newAlbumNumber, firstName, lastName, age, birthDate))) {
+            System.out.println("Zaktualizowano dane studenta.");
+        } else {
+            System.out.println("Nie znaleziono studenta o podanym numerze albumu.");
+        }
+    }
 
-        System.out.println("Podaj nowe nazwisko studenta:");
-        String lastName = scanner.nextLine();
-
-        System.out.println("Podaj nowy wiek studenta:");
-        int age = scanner.nextInt();
-        scanner.nextLine();
-
-        System.out.println("Podaj nową datę urodzenia studenta:");
-        String birthDate = scanner.nextLine();
-
-        try {
-            if (service.updateStudent(currentAlbumNumber, new Student(newAlbumNumber, firstName, lastName, age, birthDate))) {
-                System.out.println("Zaktualizowano dane studenta.\n");
-            } else {
-                System.out.println("Nie znaleziono studenta o podanym numerze albumu.\n");
+    private static int readInt(Scanner scanner, String prompt) {
+        while (true) {
+            System.out.println(prompt);
+            String input = scanner.nextLine().trim();
+            try {
+                return Integer.parseInt(input);
+            } catch (NumberFormatException e) {
+                System.out.println("Błąd: podaj poprawną liczbę całkowitą.");
             }
-        } catch (IllegalArgumentException e) {
-            System.out.println("Błąd: " + e.getMessage() + "\n");
+        }
+    }
+
+    private static String readRequiredText(Scanner scanner, Service service, String prompt, String fieldName) {
+        while (true) {
+            System.out.println(prompt);
+            String input = scanner.nextLine();
+            try {
+                service.validateRequiredField(input, fieldName);
+                return input.trim();
+            } catch (IllegalArgumentException e) {
+                System.out.println("Błąd: " + e.getMessage());
+            }
+        }
+    }
+
+    private static String readAlbumNumber(Scanner scanner, Service service, String prompt, String excludedAlbumNumber) throws IOException {
+        while (true) {
+            System.out.println(prompt);
+            String input = scanner.nextLine();
+            try {
+                service.validateUniqueAlbumNumber(input, excludedAlbumNumber);
+                return input.trim();
+            } catch (IllegalArgumentException e) {
+                System.out.println("Błąd: " + e.getMessage());
+            }
+        }
+    }
+
+    private static int readAge(Scanner scanner, Service service, String prompt) {
+        while (true) {
+            int age = readInt(scanner, prompt);
+            try {
+                service.validateAge(age);
+                return age;
+            } catch (IllegalArgumentException e) {
+                System.out.println("Błąd: " + e.getMessage());
+            }
+        }
+    }
+
+    private static String readBirthDate(Scanner scanner, Service service, String prompt) {
+        while (true) {
+            System.out.println(prompt);
+            String input = scanner.nextLine();
+            try {
+                service.validateBirthDate(input);
+                return input.trim();
+            } catch (IllegalArgumentException e) {
+                System.out.println("Błąd: " + e.getMessage());
+            }
         }
     }
 }

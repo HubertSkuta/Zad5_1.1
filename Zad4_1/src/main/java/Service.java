@@ -4,11 +4,77 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.List;
 
 public class Service {
     private static final String DB_FILE = "db.txt";
+    private static final DateTimeFormatter DATE_FORMATTER =
+            DateTimeFormatter.ofPattern("uuuu-MM-dd").withResolverStyle(ResolverStyle.STRICT);
+
+    public void validateRequiredField(String value, String fieldName) {
+        if (value == null || value.trim().isEmpty()) {
+            throw new IllegalArgumentException("Pole '" + fieldName + "' nie może być puste.");
+        }
+        if (value.contains(";")) {
+            throw new IllegalArgumentException("Pole '" + fieldName + "' nie może zawierać znaku ';'.");
+        }
+    }
+
+    public void validateAge(int age) {
+        if (age < 16 || age > 100) {
+            throw new IllegalArgumentException("Wiek musi być liczbą całkowitą z przedziału od 16 do 100.");
+        }
+    }
+
+    public void validateBirthDate(String birthDate) {
+        if (birthDate == null || !birthDate.trim().matches("\\d{4}-\\d{2}-\\d{2}")) {
+            throw new IllegalArgumentException("Data urodzenia musi mieć format YYYY-MM-DD.");
+        }
+        try {
+            LocalDate.parse(birthDate.trim(), DATE_FORMATTER);
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("Podana data urodzenia jest niepoprawna.");
+        }
+    }
+
+    public void validateUniqueAlbumNumber(String albumNumber, String excludedAlbumNumber) throws IOException {
+        validateRequiredField(albumNumber, "Numer albumu");
+        String trimmed = albumNumber.trim();
+        for (Student student : getStudents()) {
+            if (excludedAlbumNumber != null && student.getAlbumNumber().equals(excludedAlbumNumber.trim())) {
+                continue;
+            }
+            if (student.getAlbumNumber().equals(trimmed)) {
+                throw new IllegalArgumentException("Student o podanym numerze albumu już istnieje.");
+            }
+        }
+    }
+
+    public void validateStudent(Student student, String excludedAlbumNumber) throws IOException {
+        if (student == null) {
+            throw new IllegalArgumentException("Dane studenta nie mogą być puste.");
+        }
+        validateUniqueAlbumNumber(student.getAlbumNumber(), excludedAlbumNumber);
+        validateRequiredField(student.getFirstName(), "Imię");
+        validateRequiredField(student.getLastName(), "Nazwisko");
+        validateAge(student.getAge());
+        validateBirthDate(student.getBirthDate());
+    }
+
+    private Student normalizeStudent(Student student) {
+        return new Student(
+                student.getAlbumNumber().trim(),
+                student.getFirstName().trim(),
+                student.getLastName().trim(),
+                student.getAge(),
+                student.getBirthDate().trim()
+        );
+    }
 
     private void saveAllStudents(List<Student> students) throws IOException {
         try (BufferedWriter b = new BufferedWriter(new FileWriter(DB_FILE, false))) {
@@ -20,19 +86,10 @@ public class Service {
     }
 
     public void addStudent(Student student) throws IOException {
-        String album = student.getAlbumNumber().trim();
-        if (findStudentByAlbumNumber(album) != null) {
-            throw new IllegalArgumentException("Student o podanym numerze albumu już istnieje.");
-        }
-        Student toSave = new Student(
-                album,
-                student.getFirstName(),
-                student.getLastName(),
-                student.getAge(),
-                student.getBirthDate()
-        );
+        validateStudent(student, null);
+        Student normalized = normalizeStudent(student);
         try (BufferedWriter b = new BufferedWriter(new FileWriter(DB_FILE, true))) {
-            b.write(toSave.toString());
+            b.write(normalized.toString());
             b.newLine();
         }
     }
@@ -105,20 +162,8 @@ public class Service {
         if (foundIndex == -1) {
             return false;
         }
-        String newAlbum = updatedStudent.getAlbumNumber().trim();
-        for (int i = 0; i < students.size(); i++) {
-            if (i != foundIndex && students.get(i).getAlbumNumber().equals(newAlbum)) {
-                throw new IllegalArgumentException("Student o podanym numerze albumu już istnieje.");
-            }
-        }
-        Student toSave = new Student(
-                newAlbum,
-                updatedStudent.getFirstName(),
-                updatedStudent.getLastName(),
-                updatedStudent.getAge(),
-                updatedStudent.getBirthDate()
-        );
-        students.set(foundIndex, toSave);
+        validateStudent(updatedStudent, target);
+        students.set(foundIndex, normalizeStudent(updatedStudent));
         saveAllStudents(students);
         return true;
     }
