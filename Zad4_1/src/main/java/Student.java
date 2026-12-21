@@ -1,4 +1,5 @@
 public class Student {
+    private String albumNumber;
     private String firstName;
     private String lastName;
     private int age;
@@ -7,11 +8,20 @@ public class Student {
     public Student() {
     }
 
-    public Student(String firstName, String lastName, int age, String birthDate) {
+    public Student(String albumNumber, String firstName, String lastName, int age, String birthDate) {
+        this.albumNumber = albumNumber;
         this.firstName = firstName;
         this.lastName = lastName;
         this.age = age;
         this.birthDate = birthDate;
+    }
+
+    public String getAlbumNumber() {
+        return albumNumber;
+    }
+
+    public void setAlbumNumber(String albumNumber) {
+        this.albumNumber = albumNumber;
     }
 
     public String getFirstName() {
@@ -51,18 +61,24 @@ public class Student {
             return null;
         }
         String[] parts = line.split(";");
-        String firstName = parts.length > 0 ? parts[0].trim() : "";
-        String lastName = parts.length > 1 ? parts[1].trim() : "";
-        int age = 0;
-        if (parts.length > 2 && !parts[2].trim().isEmpty()) {
-            age = Integer.parseInt(parts[2].trim());
+        if (parts.length < 5) {
+            return null;
         }
-        String birthDate = parts.length > 3 ? parts[3].trim() : "";
-        return new Student(firstName, lastName, age, birthDate);
+        String albumNumber = parts[0].trim();
+        String firstName = parts[1].trim();
+        String lastName = parts[2].trim();
+        int age;
+        try {
+            age = Integer.parseInt(parts[3].trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        String birthDate = parts[4].trim();
+        return new Student(albumNumber, firstName, lastName, age, birthDate);
     }
 
     @Override
     public String toString() {
-        return firstName + ";" + lastName + ";" + age + ";" + birthDate;
+        return albumNumber + ";" + firstName + ";" + lastName + ";" + age + ";" + birthDate;
     }
 }
