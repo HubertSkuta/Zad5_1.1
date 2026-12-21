@@ -30,6 +30,7 @@ class Main {
             System.out.println("4 - Usuń studenta po numerze albumu");
             System.out.println("5 - Aktualizuj dane studenta po numerze albumu");
             System.out.println("6 - Wyświetl posortowaną listę studentów");
+            System.out.println("7 - Filtruj studentów");
             System.out.println("0 - Wyjdź");
 
             int userChoice = readInt(scanner, "Wybierz opcję:");
@@ -58,6 +59,10 @@ class Main {
                         break;
                     case 6:
                         case6(scanner, service);
+                        System.out.println();
+                        break;
+                    case 7:
+                        case7(scanner, service);
                         System.out.println();
                         break;
                     case 0:
@@ -215,6 +220,26 @@ class Main {
         ArrayList<Student> sorted = service.getSortedStudents(comparator);
         for (Student current : sorted) {
             System.out.println(current.toString());
+        }
+    }
+
+    private static void case7(Scanner scanner, Service service) throws IOException {
+        while (true) {
+            int minAge = readInt(scanner, "Podaj minimalny wiek:");
+            int maxAge = readInt(scanner, "Podaj maksymalny wiek:");
+            try {
+                ArrayList<Student> filtered = service.filterStudentsByAge(minAge, maxAge);
+                if (filtered.isEmpty()) {
+                    System.out.println("Brak studentów w podanym przedziale wiekowym.");
+                } else {
+                    for (Student current : filtered) {
+                        System.out.println(current.toString());
+                    }
+                }
+                break;
+            } catch (IllegalArgumentException e) {
+                System.out.println("Błąd: " + e.getMessage());
+            }
         }
     }
 

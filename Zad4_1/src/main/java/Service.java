@@ -175,4 +175,17 @@ public class Service {
         Collections.sort(students, comparator);
         return students;
     }
+
+    public ArrayList<Student> filterStudentsByAge(int minAge, int maxAge) throws IOException {
+        if (minAge > maxAge) {
+            throw new IllegalArgumentException("Wiek minimalny nie może być większy niż maksymalny.");
+        }
+        ArrayList<Student> filtered = new ArrayList<Student>();
+        for (Student student : getStudents()) {
+            if (student.getAge() >= minAge && student.getAge() <= maxAge) {
+                filtered.add(student);
+            }
+        }
+        return filtered;
+    }
 }
