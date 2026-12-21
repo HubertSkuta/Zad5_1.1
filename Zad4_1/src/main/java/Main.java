@@ -8,7 +8,12 @@ Kod bazowy programu Commit4_0:
 */
 
 import java.io.IOException;
+import java.math.BigInteger;
+import java.text.Collator;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
+import java.util.Locale;
 import java.util.Scanner;
 
 class Main {
@@ -24,6 +29,7 @@ class Main {
             System.out.println("3 - Wyszukaj studenta po numerze albumu");
             System.out.println("4 - Usuń studenta po numerze albumu");
             System.out.println("5 - Aktualizuj dane studenta po numerze albumu");
+            System.out.println("6 - Wyświetl posortowaną listę studentów");
             System.out.println("0 - Wyjdź");
 
             int userChoice = readInt(scanner, "Wybierz opcję:");
@@ -48,6 +54,10 @@ class Main {
                         break;
                     case 5:
                         case5(scanner, service);
+                        System.out.println();
+                        break;
+                    case 6:
+                        case6(scanner, service);
                         System.out.println();
                         break;
                     case 0:
@@ -129,6 +139,85 @@ class Main {
         }
     }
 
+    private static void case6(Scanner scanner, Service service) throws IOException {
+        if (service.getStudents().isEmpty()) {
+            System.out.println("Brak studentów w bazie.");
+            return;
+        }
+
+        Comparator<Student> comparator = null;
+        while (comparator == null) {
+            System.out.println("Kryterium sortowania:");
+            System.out.println("1 - Alfabetycznie według imienia i nazwiska");
+            System.out.println("2 - Według wieku - rosnąco");
+            System.out.println("3 - Według wieku - malejąco");
+            System.out.println("4 - Według numeru albumu");
+            System.out.println("0 - Powrót do menu");
+
+            int sortChoice = readInt(scanner, "Wybierz kryterium:");
+            switch (sortChoice) {
+                case 1:
+                    Collator collator = Collator.getInstance(Locale.forLanguageTag("pl-PL"));
+                    collator.setStrength(Collator.SECONDARY);
+                    comparator = new Comparator<Student>() {
+                        @Override
+                        public int compare(Student s1, Student s2) {
+                            int firstNameResult = collator.compare(s1.getFirstName(), s2.getFirstName());
+                            if (firstNameResult != 0) {
+                                return firstNameResult;
+                            }
+                            return collator.compare(s1.getLastName(), s2.getLastName());
+                        }
+                    };
+                    break;
+                case 2:
+                    comparator = new Comparator<Student>() {
+                        @Override
+                        public int compare(Student s1, Student s2) {
+                            return Integer.compare(s1.getAge(), s2.getAge());
+                        }
+                    };
+                    break;
+                case 3:
+                    comparator = new Comparator<Student>() {
+                        @Override
+                        public int compare(Student s1, Student s2) {
+                            return Integer.compare(s2.getAge(), s1.getAge());
+                        }
+                    };
+                    break;
+                case 4:
+                    comparator = new Comparator<Student>() {
+                        @Override
+                        public int compare(Student s1, Student s2) {
+                            String a = s1.getAlbumNumber();
+                            String b = s2.getAlbumNumber();
+                            boolean aNum = isNumeric(a);
+                            boolean bNum = isNumeric(b);
+                            if (aNum && bNum) {
+                                return new BigInteger(a).compareTo(new BigInteger(b));
+                            }
+                            if (aNum != bNum) {
+                                return aNum ? -1 : 1;
+                            }
+                            return a.compareToIgnoreCase(b);
+                        }
+                    };
+                    break;
+                case 0:
+                    return;
+                default:
+                    System.out.println("Niepoprawne kryterium, spróbuj ponownie.");
+                    break;
+            }
+        }
+
+        ArrayList<Student> sorted = service.getSortedStudents(comparator);
+        for (Student current : sorted) {
+            System.out.println(current.toString());
+        }
+    }
+
     private static int readInt(Scanner scanner, String prompt) {
         while (true) {
             System.out.println(prompt);
@@ -190,5 +279,17 @@ class Main {
                 System.out.println("Błąd: " + e.getMessage());
             }
         }
+    }
+
+    private static boolean isNumeric(String value) {
+        if (value == null || value.isEmpty()) {
+            return false;
+        }
+        for (int i = 0; i < value.length(); i++) {
+            if (!Character.isDigit(value.charAt(i))) {
+                return false;
+            }
+        }
+        return true;
     }
 }

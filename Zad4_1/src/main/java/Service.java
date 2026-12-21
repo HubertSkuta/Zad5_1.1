@@ -9,6 +9,8 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 public class Service {
@@ -166,5 +168,11 @@ public class Service {
         students.set(foundIndex, normalizeStudent(updatedStudent));
         saveAllStudents(students);
         return true;
+    }
+
+    public ArrayList<Student> getSortedStudents(Comparator<Student> comparator) throws IOException {
+        ArrayList<Student> students = getStudents();
+        Collections.sort(students, comparator);
+        return students;
     }
 }
